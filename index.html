@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>낯선 지능과의 동행: AI 팟캐스트 & 인터랙티브 대시보드</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts & FontAwesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #0a1128 0%, #02050f 100%);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+    }
+    /* 고해상도 Glassmorphism 패널 */
+    .glass-panel {
+      background: rgba(8, 14, 28, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(99, 102, 241, 0.18);
+      box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.7);
+    }
+    /* 글로잉 보더 장식 */
+    .glowing-border {
+      position: relative;
+    }
+    .glowing-border::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.4), transparent 60%, rgba(236, 72, 153, 0.4));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    /* 회전하는 홀로그램 아트워크 */
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spin-hologram {
+      animation: spin-slow 15s linear infinite;
+    }
+    .spin-hologram-paused {
+      animation-play-state: paused;
+    }
+    /* 이퀄라이저 애니메이션 */
+    .eq-bar {
+      width: 3.5px;
+      background-color: #6366f1;
+      border-radius: 999px;
+      animation: bounce-eq 0.8s ease-in-out infinite alternate;
+    }
+    .eq-bar:nth-child(2) { background-color: #8b5cf6; animation-delay: 0.15s; animation-duration: 0.6s; }
+    .eq-bar:nth-child(3) { background-color: #d946ef; animation-delay: 0.3s; animation-duration: 1s; }
+    .eq-bar:nth-child(4) { background-color: #ec4899; animation-delay: 0.08s; animation-duration: 0.7s; }
+    .eq-bar:nth-child(5) { background-color: #06b6d4; animation-delay: 0.22s; animation-duration: 0.9s; }
+    @keyframes bounce-eq {
+      0% { height: 4px; }
+      100% { height: 26px; }
+    }
+    .paused-eq .eq-bar {
+      animation-play-state: paused !important;
+      height: 5px !important;
+    }
+    /* 스크롤바 최적화 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(2, 5, 15, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(236, 72, 153, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 flex flex-col justify-between">
+
+  <!-- TOP BRANDING HEADER -->
+  <header class="max-w-7xl mx-auto w-full mb-6 flex flex-col lg:flex-row justify-between items-center gap-4 border-b border-indigo-950/60 pb-5">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 flex items-center justify-center shadow-[0_0_25px_rgba(99,102,241,0.4)]">
+        <i class="fa-solid fa-satellite-dish text-2xl text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-orbitron text-xs tracking-widest text-indigo-300 font-bold uppercase bg-indigo-950/90 px-2.5 py-1 rounded-md border border-indigo-500/40">AI-CAST ENGINE v2.5</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span class="text-xs text-emerald-400 font-medium tracking-tight">GITHUB PAGES DEPLOYABLE</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-black text-white mt-1.5 tracking-tight">인간, 기계 그리고 내일: 오디오 융합 대시보드</h1>
+      </div>
+    </div>
+    
+    <!-- 실시간 오디오 미니 전광판 -->
+    <div class="glass-panel px-5 py-2.5 rounded-full flex items-center gap-5 border border-indigo-500/30">
+      <button onclick="toggleGlobalPlay()" id="header-play-btn" class="w-9 h-9 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-pink-500 hover:to-rose-600 text-white flex items-center justify-center transition-all duration-300 shadow-md">
+        <i class="fa-solid fa-play text-xs" id="header-play-icon"></i>
+      </button>
+      <div class="text-xs">
+        <span class="text-slate-400 font-semibold block text-[10px] tracking-wide uppercase">Active Segment</span>
+        <span class="text-indigo-200 font-bold" id="header-active-ep">EP.1 - 규칙 기반과 암흑기</span>
+      </div>
+      <div class="flex items-center gap-1 h-6 paused-eq" id="header-eq">
+        <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD SYSTEM -->
+  <main class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-10">
+    
+    <!-- LEFT PANEL: 팟캐스트 기기 및 실시간 대화식 대본 스크롤러 (7 Cols) -->
+    <section class="lg:col-span-7 space-y-6">
+      
+      <!-- 오디오 컨트롤러 디바이스 -->
+      <div class="glass-panel glowing-border rounded-3xl p-6 border border-indigo-500/10 relative overflow-hidden">
+        <div class="absolute -right-24 -top-24 w-52 h-52 bg-pink-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-24 -bottom-24 w-52 h-52 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col sm:flex-row gap-6 items-center relative z-10">
+          
+          <!-- 홀로그램 가상 디바이스 아트워크 -->
+          <div class="w-36 h-36 md:w-40 md:h-40 rounded-2xl bg-slate-950 border-2 border-indigo-500/30 flex-shrink-0 flex flex-col justify-between p-4 relative overflow-hidden group shadow-2xl">
+            <!-- 그리드 광원 가상 오버레이 -->
+            <div class="absolute inset-0 bg-[radial-gradient(#6366f1_1px,transparent_1px)] [background-size:16px_16px] opacity-25"></div>
+            
+            <div class="flex justify-between items-center z-10">
+              <span class="font-orbitron text-[10px] text-pink-400 font-extrabold" id="player-ep-num">EP. 01</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-[0_0_8px_#6366f1]"></span>
+            </div>
+            
+            <!-- 회전 구체 홀로그램 -->
+            <div class="absolute inset-0 flex items-center justify-center opacity-40">
+              <i class="fa-solid fa-atom text-6xl text-indigo-400 spin-hologram spin-hologram-paused" id="hologram-atom"></i>
+            </div>
+            
+            <div class="flex items-end justify-between z-10">
+              <div class="flex items-center gap-0.5 h-6 paused-eq" id="player-eq">
+                <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+              </div>
+              <span class="text-[10px] text-slate-300 font-mono tracking-wider font-bold" id="player-duration">00:00</span>
+            </div>
+          </div>
+
+          <!-- 기기 세부 대시보드 상태창 -->
+          <div class="flex-1 w-full">
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-bold text-pink-400 bg-pink-950/60 border border-pink-500/30 px-3 py-1 rounded-full uppercase tracking-wider" id="player-category">AI HISTORY</span>
+              
+              <!-- 배속 세팅 크로스오버 -->
+              <div class="flex items-center gap-1.5 bg-slate-900/90 px-2 py-1 rounded-md border border-indigo-950">
+                <span class="text-[9px] text-slate-500 font-bold uppercase font-orbitron">Rate:</span>
+                <select id="speed-select" onchange="changePlaybackRate(this.value)" class="bg-transparent text-[11px] font-bold text-indigo-300 focus:outline-none cursor-pointer">
+                  <option value="1">1.0x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </div>
+            </div>
+
+            <h2 class="text-xl md:text-2xl font-extrabold text-white mt-3 line-clamp-1" id="player-title">규칙 기반의 시대와 혹독한 겨울</h2>
+            <p class="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed" id="player-desc">컴퓨터에게 생각하는 법을 가르쳤으나 예외를 다 담지 못해 발생한 지식 병목과 암흑기를 다룹니다.</p>
+
+            <!-- 타운 트랙 (프로그레스 바) -->
+            <div class="mt-5">
+              <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden cursor-pointer relative shadow-inner" onclick="seekAudio(event)">
+                <div class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full transition-all duration-300" id="progress-bar" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-2 font-bold">
+                <span id="time-current">0:00</span>
+                <span id="time-total">2:15</span>
+              </div>
+            </div>
+
+            <!-- 디바이스 컨트롤 콘솔 -->
+            <div class="flex items-center justify-between mt-4">
+              <div class="flex items-center gap-5">
+                <button onclick="prevEpisode()" class="text-slate-400 hover:text-white transition-colors text-lg" title="이전 에피소드">
+                  <i class="fa-solid fa-backward-step"></i>
+                </button>
+                <button onclick="toggleGlobalPlay()" id="main-play-btn" class="w-12 h-12 rounded-full bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-500 text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all">
+                  <i class="fa-solid fa-play text-base" id="main-play-icon"></i>
+                </button>
+                <button onclick="nextEpisode()" class="text-slate-400 hover:text-white transition-colors text-lg" title="다음 에피소드">
+                  <i class="fa-solid fa-forward-step"></i>
+                </button>
+              </div>
+              
+              <!-- 볼륨 조절 디스플레이 -->
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-volume-low text-xs text-indigo-400"></i>
+                <input type="range" class="w-20 h-1 bg-slate-900 rounded-lg appearance-none cursor-pointer accent-indigo-500" min="0" max="100" value="80">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 슬라이더형 4개 챕터 로케이터 -->
+        <div class="grid grid-cols-4 gap-2.5 mt-6 pt-5 border-t border-indigo-950/60">
+          <button onclick="selectEpisode(0)" id="ep-tab-0" class="p-2.5 rounded-xl text-center transition-all text-xs font-bold">
+            <span class="block text-[9px] text-indigo-400 font-mono tracking-wider uppercase mb-0.5">CH.01</span>
+            겨울의 태동
+          </button>
+          <button onclick="selectEpisode(1)" id="ep-tab-1" class="p-2.5 rounded-xl text-center transition-all text-xs font-bold">
+            <span class="block text-[9px] text-slate-500 font-mono tracking-wider uppercase mb-0.5">CH.02</span>
+            알파고 쇼크
+          </button>
+          <button onclick="selectEpisode(2)" id="ep-tab-2" class="p-2.5 rounded-xl text-center transition-all text-xs font-bold">
+            <span class="block text-[9px] text-slate-500 font-mono tracking-wider uppercase mb-0.5">CH.03</span>
+            낯선 지능
+          </button>
+          <button onclick="selectEpisode(3)" id="ep-tab-3" class="p-2.5 rounded-xl text-center transition-all text-xs font-bold">
+            <span class="block text-[9px] text-slate-500 font-mono tracking-wider uppercase mb-0.5">CH.04</span>
+            글로벌 규범
+          </button>
+        </div>
+
+      </div>
+
+      <!-- 실시간 타운 대본 콘솔 (메신저 인터랙티브) -->
+      <div class="glass-panel rounded-3xl p-5 border border-indigo-500/10 flex flex-col h-[420px]">
+        <div class="flex items-center justify-between pb-3.5 border-b border-indigo-950/80 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-pink-500 animate-pulse shadow-[0_0_10px_#ec4899]"></span>
+            <h3 class="text-sm font-black text-white uppercase tracking-wider">AUDIO SYNCHRONIZED SCRIPTS</h3>
+          </div>
+          <span class="text-[10px] bg-indigo-950/80 text-indigo-300 font-mono font-bold px-2.5 py-1 rounded border border-indigo-500/20">대사 클릭 시 구간 점프 가능</span>
+        </div>
+
+        <!-- 실시간 피드 박스 -->
+        <div class="flex-1 overflow-y-auto space-y-4 pr-1.5" id="script-feed-container">
+          <!-- JS를 통해 각 말풍선이 동적 렌더링됩니다 -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL: 물리 엔진 XOR 실험실 & 인포그래픽 보드 (5 Cols) -->
+    <section class="lg:col-span-5 space-y-6">
+
+      <!-- 1차 겨울 원인: 수학적 XOR 분류 한계 시뮬레이터 -->
+      <div class="glass-panel glowing-border rounded-3xl p-6 border border-pink-500/20 overflow-hidden relative">
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-network-wired text-pink-400"></i>
+            1969년 XOR 퍼셉트론 선형 한계 판정기
+          </h3>
+          <span class="text-[10px] bg-pink-950/60 text-pink-300 border border-pink-500/30 px-2 py-0.5 rounded font-mono font-bold">수학적 증명</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed mb-4">
+          선형 분할선(Linear Line)을 마우스나 슬라이더로 회전시켜 보라색 구슬$(0,0), (1,1)$과 분홍색 구슬$(0,1), (1,0)$을 완전히 분리해 보세요.
+        </p>
+
+        <!-- 좌표 시뮬레이터 모듈 -->
+        <div class="bg-slate-950 rounded-2xl p-4 border border-slate-900 flex flex-col sm:flex-row gap-5 items-center justify-center shadow-inner">
+          
+          <!-- XOR 좌표 평면 모형 -->
+          <div class="relative w-44 h-44 bg-[#050a18] rounded-xl border-2 border-indigo-950/80 flex items-center justify-center">
+            <!-- 십자 가이드라인 -->
+            <div class="absolute inset-0 grid grid-cols-2 grid-rows-2">
+              <div class="border-r border-b border-slate-800/40"></div>
+              <div class="border-b border-slate-800/40"></div>
+              <div class="border-r border-slate-800/40"></div>
+              <div></div>
+            </div>
+            
+            <!-- 단일 분할선 (움직임) -->
+            <div id="xor-line" class="absolute h-[2.5px] w-[140%] bg-rose-500 shadow-[0_0_12px_#f43f5e] origin-center transition-all duration-300" style="transform: rotate(45deg);"></div>
+
+            <!-- 노드 점들 -->
+            <div id="node-00" class="absolute top-4 left-4 w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-extrabold text-white shadow-lg transition-transform duration-300">0,0</div>
+            <div id="node-11" class="absolute bottom-4 right-4 w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-extrabold text-white shadow-lg transition-transform duration-300">1,1</div>
+            
+            <div id="node-01" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-pink-500 flex items-center justify-center text-[10px] font-extrabold text-white shadow-lg transition-transform duration-300">0,1</div>
+            <div id="node-10" class="absolute bottom-4 left-4 w-7 h-7 rounded-full bg-pink-500 flex items-center justify-center text-[10px] font-extrabold text-white shadow-lg transition-transform duration-300">1,0</div>
+          </div>
+
+          <!-- 라인 앵글 및 정확도 수치창 -->
+          <div class="flex-1 w-full space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-slate-400">분할 임계각:</span>
+                <span class="text-pink-400 font-mono" id="xor-angle-text">45°</span>
+              </div>
+              <input type="range" class="w-full h-1.5 bg-slate-900 rounded-lg appearance-none cursor-pointer accent-pink-500" min="0" max="180" value="45" id="xor-slider" oninput="adjustXorLine(this.value)">
+            </div>
+            
+            <!-- 실시간 정확도 연산 모니터 -->
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Classification Accuracy</span>
+                <span class="text-xs font-orbitron font-extrabold text-rose-400" id="xor-accuracy">정확도: 50%</span>
+              </div>
+              <p class="text-[10px] text-slate-400 leading-normal" id="xor-verdict">
+                선형 분리 한계 상태입니다. 4개 중 2개만 올바르게 분류됩니다.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 대한민국 AI 변천사 및 정책 돌파구 -->
+      <div class="glass-panel rounded-3xl p-5 border border-indigo-500/15">
+        <div class="flex items-center justify-between mb-4.5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-landmark text-indigo-400"></i>
+            대한민국 4차 산업혁명 상용화 진단
+          </h3>
+          <span class="text-[9px] bg-indigo-950 text-indigo-300 border border-indigo-500/20 px-2.5 py-1 rounded font-bold uppercase font-orbitron">Analysis</span>
+        </div>
+
+        <!-- 비교 매트릭스 카드 -->
+        <div class="space-y-3.5">
+          <div class="bg-indigo-950/20 rounded-2xl p-4 border border-indigo-500/10 flex gap-4 items-start">
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 flex-shrink-0">
+              <i class="fa-solid fa-globe text-sm"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-white">언어지능 고도화와 격차 해소</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed mt-1">
+                알파고 쇼크(2016년) 이후 한국어 기반 초거대 AI, 인공지능 통역, AI 면접관 시스템 등을 보급하며 국산 특화 서비스 경쟁력을 조속히 확보했습니다.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-pink-950/15 rounded-2xl p-4 border border-pink-500/10 flex gap-4 items-start">
+            <div class="w-9 h-9 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-400 flex-shrink-0">
+              <i class="fa-solid fa-hourglass-half text-sm"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-white">시각지능 격차와 상용화 한계</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed mt-1">
+                글로벌 시장의 자율 배달, 무인 상점이 질주하는 동안 공공형 챗봇(대구시, 경기도 등)은 장기적인 고도화 주기가 끊겨 단순 답변 반복의 정체기를 맞았습니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- 정책 제안 인터랙티브 아코디언 -->
+          <div class="bg-slate-900/55 hover:bg-slate-900/80 transition-all rounded-2xl p-4 border border-slate-800 cursor-pointer" onclick="toggleSolutionBox()">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-emerald-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-lightbulb"></i> 공공 챗봇 고도화 정책 솔루션
+              </span>
+              <i class="fa-solid fa-chevron-down text-slate-500 text-xs transition-transform duration-300" id="sol-chevron"></i>
+            </div>
+            <div class="max-h-0 overflow-hidden transition-all duration-300 mt-3" id="sol-content">
+              <p class="text-[11px] text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+                현재 대부분의 공공 챗봇 사업은 <strong>5~11개월 미만의 단기 계약</strong>으로 발주되고 있습니다. 학습 데이터 확보와 알고리즘 검증을 동시에 완결하기 어렵기 때문에, 장기 축적이 수반되는 <strong>'다년도 개발 플랫폼 계약'</strong>으로 전환하는 것이 유일한 돌파구입니다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 유네스코 AI 윤리 규범 4대 원칙 -->
+      <div class="glass-panel rounded-3xl p-5 border border-purple-500/20">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-purple-400"></i>
+            유네스코(UNESCO) 인공지능 윤리 가이드라인
+          </h3>
+          <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-500/20 px-2.5 py-1 rounded font-bold font-orbitron">2021 FRAMEWORK</span>
+        </div>
+
+        <!-- 3대 가이드 원칙 아코디언 세트 -->
+        <div class="space-y-3">
+          
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
+            <button onclick="toggleEthics(1)" class="w-full p-4 text-left flex justify-between items-center text-xs font-black text-white hover:bg-slate-900/30 transition-colors">
+              <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span> 1. 인간의 존엄성과 인권 보장</span>
+              <i class="fa-solid fa-plus text-xs text-purple-400" id="eth-plus-1"></i>
+            </button>
+            <div class="max-h-0 overflow-hidden transition-all duration-300" id="eth-content-1">
+              <p class="p-4 text-[11px] text-slate-400 leading-relaxed border-t border-slate-900 bg-slate-950/80">
+                인공지능의 라이프사이클 전 영역은 보편적 인권과 자유, 정의를 수호하고 강화하는 방향으로만 기획되고 개발되어야 함을 천명합니다.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
+            <button onclick="toggleEthics(2)" class="w-full p-4 text-left flex justify-between items-center text-xs font-black text-white hover:bg-slate-900/30 transition-colors">
+              <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span> 2. 적응형 거버넌스(Soft Regulation)</span>
+              <i class="fa-solid fa-plus text-xs text-purple-400" id="eth-plus-2"></i>
+            </button>
+            <div class="max-h-0 overflow-hidden transition-all duration-300" id="eth-content-2">
+              <p class="p-4 text-[11px] text-slate-400 leading-relaxed border-t border-slate-900 bg-slate-950/80">
+                기술 변화의 초고속 주기와 사회적 파급력을 감안해, 성급하고 상세한 법령 대신 민첩하고 단계적으로 대처하는 '부드러운 유연 규제'를 지향합니다.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
+            <button onclick="toggleEthics(3)" class="w-full p-4 text-left flex justify-between items-center text-xs font-black text-white hover:bg-slate-900/30 transition-colors">
+              <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span> 3. 글로벌 디지털 격차 해소와 역량 강화</span>
+              <i class="fa-solid fa-plus text-xs text-purple-400" id="eth-plus-3"></i>
+            </button>
+            <div class="max-h-0 overflow-hidden transition-all duration-300" id="eth-content-3">
+              <p class="p-4 text-[11px] text-slate-400 leading-relaxed border-t border-slate-900 bg-slate-950/80">
+                특정 강대국 및 빅테크로의 지식 독점을 저지하고, 개발도상국의 AI 역량 구축 및 기본언어·코딩 등 자립 교육 제도의 전방위 확장을 강조합니다.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- BOTTOM FOOTER HERO -->
+  <footer class="max-w-7xl mx-auto w-full mt-4">
+    <div class="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col lg:flex-row items-center justify-between gap-5 text-center lg:text-left">
+      <div class="flex items-center gap-4 flex-col lg:flex-row">
+        <div class="w-11 h-11 rounded-full bg-pink-500/10 flex items-center justify-center text-pink-400 shadow-inner">
+          <i class="fa-solid fa-compass-drafting text-lg"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-black text-white">"낯선 거울을 마주하는 지성"</h4>
+          <p class="text-xs text-slate-400 mt-1">인공지능은 영혼 없는 우주의 계산기입니다. 그 빈 공간을 공존의 인간 규범으로 매핑하는 것이 우리의 임무입니다.</p>
+        </div>
+      </div>
+      <div class="text-xs text-slate-500 font-mono">
+        Deploy Key: master-distribution-build-2026
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIC (팟캐스트 가상 물리 엔진 및 양방향 싱크) -->
+  <script>
+    // 팟캐스트 데이터베이스
+    const podcastEpisodes = [
+      {
+        id: 0,
+        episodeNum: "EP. 01",
+        category: "AI HISTORY",
+        title: "규칙 기반의 시대와 혹독한 겨울",
+        desc: "인류의 초기 도전은 규칙을 직접 설계하는 것이었습니다. 그러나 마주한 XOR 난제로 인해 무너진 기대감과 기나긴 겨울을 파헤칩니다.",
+        durationStr: "02:15",
+        durationSec: 135,
+        transcript: [
+          { time: 0, speaker: "소현", text: "청취자 여러분 안녕하십니까. 지식 라디오 <인간, 기계 그리고 내일>의 소현입니다." },
+          { time: 8, speaker: "소현", text: "2016년 봄, 서울의 한 호텔 바둑판 위에서 벌어졌던 일, 다들 기억하시나요? 우리는 큰 충격에 빠졌었습니다." },
+          { time: 18, speaker: "소현", text: "오늘 이 시간에는 AI의 파란만장한 역사부터 그 본질, 윤리까지 함께 들여다보겠습니다. 민우 박사님 안녕하세요!" },
+          { time: 27, speaker: "민우", text: "안녕하세요, 소현 씨. 청취자 여러분 반갑습니다. 기술 철학을 탐구하는 민우입니다." },
+          { time: 35, speaker: "민우", text: "사실 인공지능도 70년이 넘는 모진 풍파를 견디며 이 자리까지 온 것입니다." },
+          { time: 42, speaker: "소현", text: "첫 번째 AI 겨울은 아주 추웠다고 하던데, 왜 찾아온 건가요?" },
+          { time: 48, speaker: "민우", text: "1950년대 연구자들은 규칙과 지식을 사람이 직접 집어넣는 전문가 시스템 방식을 썼었습니다." },
+          { time: 57, speaker: "민우", text: "그러나 고양이를 찾아내는 무수한 예외 규칙을 인간이 다 정의할 수는 없어 '지식 획득의 병목'을 겪었죠." },
+          { time: 68, speaker: "민우", text: "게다가 1969년 단층 퍼셉트론이 XOR 연산 문제를 해결할 수 없음이 증명되며 대중의 기대가 얼어붙었습니다." },
+          { time: 80, speaker: "소현", text: "XOR이 그렇게 엄청난 한계였군요. 그 충격이 결국 기나긴 암흑기로 연결된 거네요." }
+        ]
+      },
+      {
+        id: 1,
+        episodeNum: "EP. 02",
+        category: "KOREA AI",
+        title: "알파고 쇼크와 대한민국 AI의 명암",
+        desc: "알파고 충격 이후 한국형 모델 구축은 엄청나게 빨랐습니다. 그러나 그 뒤에 도사린 명암과 공공 계약의 병목을 진단합니다.",
+        durationStr: "01:50",
+        durationSec: 110,
+        transcript: [
+          { time: 0, speaker: "소현", text: "마침내 2016년, 우리나라를 통째로 뒤흔든 알파고 충격이 전격 찾아왔습니다." },
+          { time: 10, speaker: "민우", text: "네, 대성공적 반응과 함께 대한민국은 엄청난 연구 투자와 대중적 활력기를 가졌죠." },
+          { time: 18, speaker: "소현", text: "한국어 인공지능 통번역, 면접관, 지자체 챗봇 등 상용화 흐름이 대단하지 않습니까?" },
+          { time: 26, speaker: "민우", text: "성과는 눈부십니다. 그러나 언어지능에 집중하는 사이 무인점포나 자율배달 같은 시각지능 분야에 새로운 격차가 생겼습니다." },
+          { time: 38, speaker: "소현", text: "지자체 챗봇들도 고장 난 기계처럼 단순 대답을 반복하는 경우가 많아요." },
+          { time: 45, speaker: "민우", text: "데이터 순환 플랫폼이 정착되어야 하는데, 한국의 공공 조달 프로젝트는 5~11개월짜리 단기 용역 위주기 때문입니다." },
+          { time: 58, speaker: "민우", text: "데이터 정제와 알고리즘 고도화를 한 번에 완성하긴 어렵습니다. 다년 계약 플랫폼 방식으로 전환해야 합니다." }
+        ]
+      },
+      {
+        id: 2,
+        episodeNum: "EP. 03",
+        category: "PHILOSOPHY",
+        title: "낯선 지능으로서의 본질과 자기속임",
+        desc: "인간은 AI의 공감 멘트에 깊이 위로받고 맹목적 공감을 보냅니다. 하지만 그 내부는 차가운 고속 계산기임을 망각하고 있습니다.",
+        durationStr: "02:00",
+        durationSec: 120,
+        transcript: [
+          { time: 0, speaker: "소현", text: "요즘 AI와 깊은 상담을 하거나 친구, 연인처럼 깊은 애착을 보이는 사람이 정말 많아요." },
+          { time: 10, speaker: "민우", text: "네, 아주 매혹적이지만 철학적으로 매우 깊이 경계해야 할 현상입니다." },
+          { time: 18, speaker: "소현", text: "기계가 나를 이해하는 듯 사랑이 느껴지던데요, 완전히 거짓인가요?" },
+          { time: 24, speaker: "민우", text: "네, 인공지능은 그저 정교화된 거대 행렬 곱셈 계산기입니다. 그 어떤 자기 자각도 없습니다." },
+          { time: 33, speaker: "민우", text: "기계는 '위로의 단어 배열'이 높은 확률을 분석할 뿐 슬픔이란 감정의 깊이는 단 1%도 이해하지 못합니다." },
+          { time: 45, speaker: "소현", text: "결국 제 외로움이 기계에 정서를 멋대로 투사하는 '자기속임'에 빠지고 마는 것이군요." },
+          { time: 54, speaker: "민우", text: "정확합니다. 의식은 없으나 지적인 행동을 완벽하게 모사하는 이 '낯선 지능'과의 거리를 두는 태도가 필요합니다." }
+        ]
+      },
+      {
+        id: 3,
+        category: "ETHICS",
+        episodeNum: "EP. 04",
+        title: "인류의 안전장치, 유네스코 AI 윤리 권고",
+        desc: "2021년 통과된 최초의 지구촌 공동 규약. 인권을 수호하며 무차별 개발 속 상생을 외치는 유네스코 권고안의 핵심 설계입니다.",
+        durationStr: "02:30",
+        durationSec: 150,
+        transcript: [
+          { time: 0, speaker: "소현", text: "그렇다면 이 낯선 기계가 지구상에서 폭주하거나 누군가를 차별하지 않도록 통제할 방법이 있나요?" },
+          { time: 10, speaker: "민우", text: "바로 그것을 위해 2021년 유네스코 193개국이 만장일치로 서명한 AI 윤리 권고가 마련되었습니다." },
+          { time: 20, speaker: "소현", text: "핵심 원칙이 무엇인가요?" },
+          { time: 24, speaker: "민우", text: "최우선은 인간의 존엄성과 인권 보장입니다. 무한 질주하는 상업주의 속 보루지요." },
+          { time: 32, speaker: "민우", text: "그리고 꽉 막힌 철창 대신 유기적으로 대처하는 '적응적 거버넌스(Soft Regulation)'를 주장합니다." },
+          { time: 42, speaker: "소현", text: "거대 국가나 소수 기술 자이언트에게만 힘이 집중되는 정보 비대칭 문제도 포함되어 있나요?" },
+          { time: 50, speaker: "민우", text: "매우 강력하게 담겨 있습니다. 개도국의 인공지능 주권과 교육 자립을 돕는 가치 체계가 포함되어 있습니다." }
+        ]
+      }
+    ];
+
+    let currentEpisodeId = 0;
+    let isPlaying = false;
+    let currentSeconds = 0;
+    let audioTimer = null;
+    let playbackSpeed = 1.0;
+
+    // 페이지 진입 시 에피소드 초기화
+    window.onload = function() {
+      selectEpisode(0);
+      adjustXorLine(45);
+    };
+
+    // 에피소드 스위처
+    function selectEpisode(epId) {
+      currentEpisodeId = epId;
+      const ep = podcastEpisodes[epId];
+      
+      // 상태 올스톱 초기화
+      pauseAudio();
+      currentSeconds = 0;
+      
+      // 플레이어 UI 리렌더링
+      document.getElementById('player-ep-num').innerText = ep.episodeNum;
+      document.getElementById('player-category').innerText = ep.category;
+      document.getElementById('player-title').innerText = ep.title;
+      document.getElementById('player-desc').innerText = ep.desc;
+      document.getElementById('player-duration').innerText = ep.durationStr;
+      document.getElementById('time-total').innerText = ep.durationStr;
+      document.getElementById('time-current').innerText = "0:00";
+      document.getElementById('progress-bar').style.width = "0%";
+      document.getElementById('header-active-ep').innerText = `${ep.episodeNum} - ${ep.title}`;
+
+      // 네비게이션 탭 상태 표시
+      for (let i = 0; i < 4; i++) {
+        const tab = document.getElementById(`ep-tab-${i}`);
+        if (i === epId) {
+          tab.className = "p-2.5 rounded-xl text-center transition-all text-xs font-black bg-indigo-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.45)] border border-indigo-400";
+        } else {
+          tab.className = "p-2.5 rounded-xl text-center transition-all text-xs font-black bg-slate-950 text-slate-500 hover:text-slate-300 hover:bg-slate-900";
+        }
+      }
+
+      // 대본 생성
+      renderTranscript(ep.transcript);
+    }
+
+    // 대화 대본 피드 제작
+    function renderTranscript(transcript) {
+      const container = document.getElementById('script-feed-container');
+      container.innerHTML = "";
+
+      transcript.forEach((dialog, index) => {
+        const isSohyun = dialog.speaker === "소현";
+        
+        const wrapper = document.createElement('div');
+        // 양방향 클릭 연계를 위한 속성 주입
+        wrapper.className = `flex gap-3 items-start p-2 rounded-2xl transition-all duration-300 cursor-pointer hover:bg-indigo-950/20 active:scale-[0.99] select-none ${isSohyun ? 'justify-start' : 'flex-row-reverse'}`;
+        wrapper.id = `bubble-${index}`;
+        wrapper.onclick = () => seekToSeconds(dialog.time);
+
+        // 아바타 원형
+        const avatarColor = isSohyun ? 'from-pink-500 to-rose-600 shadow-[0_0_8px_rgba(236,72,153,0.3)]' : 'from-indigo-500 to-blue-600 shadow-[0_0_8px_rgba(99,102,241,0.3)]';
+        const avatarIcon = isSohyun ? 'fa-user-astronaut' : 'fa-graduation-cap';
+        const avatarHtml = `
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr ${avatarColor} flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+            <i class="fa-solid ${avatarIcon}"></i>
+          </div>
+        `;
+
+        // 대사 팩
+        const bubbleBg = isSohyun ? 'bg-indigo-950/40 border-indigo-500/10' : 'bg-pink-950/25 border-pink-500/10';
+        
+        const bubbleHtml = `
+          <div class="max-w-[78%]">
+            <div class="flex items-center gap-2 mb-1 ${isSohyun ? '' : 'justify-end'}">
+              <span class="text-[10px] font-black text-slate-300">${dialog.speaker}</span>
+              <span class="text-[8px] text-indigo-400 font-mono bg-indigo-950/80 px-1.5 py-0.5 rounded font-bold border border-indigo-900/40"><i class="fa-regular fa-clock text-[7px] mr-0.5"></i>${formatTimeStr(dialog.time)}</span>
+            </div>
+            <div class="p-3 rounded-2xl border ${bubbleBg} text-xs text-slate-300 leading-relaxed shadow-sm">
+              ${dialog.text}
+            </div>
+          </div>
+        `;
+
+        wrapper.innerHTML = isSohyun ? (avatarHtml + bubbleHtml) : (bubbleHtml + avatarHtml);
+        container.appendChild(wrapper);
+      });
+    }
+
+    // 재생 속도 배속 조절기
+    function changePlaybackRate(rate) {
+      playbackSpeed = parseFloat(rate);
+      if (isPlaying) {
+        // 이미 동작중인 타이머 주기를 재배치
+        clearInterval(audioTimer);
+        runAudioLoop();
+      }
+    }
+
+    // 양방향 특정 타임라인 즉시 탐색 점프
+    function seekToSeconds(secs) {
+      currentSeconds = secs;
+      updateProgressBar();
+      syncTranscriptScroll();
+      if (!isPlaying) {
+        startAudio();
+      }
+    }
+
+    // 통합 오디오 제어 루프 실행기
+    function runAudioLoop() {
+      const ep = podcastEpisodes[currentEpisodeId];
+      // 배속에 역비례하는 인터벌 주기 설정 (ex: 1.0배속 -> 1000ms, 1.5배속 -> 667ms, 2.0배속 -> 500ms)
+      const intervalPeriod = 1000 / playbackSpeed;
+
+      audioTimer = setInterval(() => {
+        if (currentSeconds >= ep.durationSec) {
+          pauseAudio();
+          currentSeconds = 0;
+          updateProgressBar();
+          return;
+        }
+        currentSeconds++;
+        updateProgressBar();
+        syncTranscriptScroll();
+      }, intervalPeriod);
+    }
+
+    // 플레이어 토글러
+    function toggleGlobalPlay() {
+      if (isPlaying) {
+        pauseAudio();
+      } else {
+        startAudio();
+      }
+    }
+
+    function startAudio() {
+      isPlaying = true;
+      document.getElementById('main-play-icon').className = "fa-solid fa-pause text-base";
+      document.getElementById('header-play-icon').className = "fa-solid fa-pause text-xs";
+      
+      // EQ & Hologram 활성화
+      document.getElementById('header-eq').classList.remove('paused-eq');
+      document.getElementById('player-eq').classList.remove('paused-eq');
+      document.getElementById('hologram-atom').classList.remove('spin-hologram-paused');
+
+      runAudioLoop();
+    }
+
+    function pauseAudio() {
+      isPlaying = false;
+      document.getElementById('main-play-icon').className = "fa-solid fa-play text-base";
+      document.getElementById('header-play-icon').className = "fa-solid fa-play text-xs";
+      
+      // EQ & Hologram 일시정지
+      document.getElementById('header-eq').classList.add('paused-eq');
+      document.getElementById('player-eq').classList.add('paused-eq');
+      document.getElementById('hologram-atom').classList.add('spin-hologram-paused');
+
+      clearInterval(audioTimer);
+    }
+
+    function nextEpisode() {
+      let nextId = currentEpisodeId + 1;
+      if (nextId >= podcastEpisodes.length) nextId = 0;
+      selectEpisode(nextId);
+    }
+
+    function prevEpisode() {
+      let prevId = currentEpisodeId - 1;
+      if (prevId < 0) prevId = podcastEpisodes.length - 1;
+      selectEpisode(prevId);
+    }
+
+    // 진행 상태 슬라이더 동기화
+    function updateProgressBar() {
+      const ep = podcastEpisodes[currentEpisodeId];
+      const progress = (currentSeconds / ep.durationSec) * 100;
+      
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+      document.getElementById('time-current').innerText = formatTimeStr(currentSeconds);
+    }
+
+    // 타임라인 싱크 스크립터 포커서
+    function syncTranscriptScroll() {
+      const ep = podcastEpisodes[currentEpisodeId];
+      const transcript = ep.transcript;
+      let activeIndex = -1;
+
+      for (let i = 0; i < transcript.length; i++) {
+        if (currentSeconds >= transcript[i].time) {
+          activeIndex = i;
+        }
+      }
+
+      if (activeIndex !== -1) {
+        transcript.forEach((_, idx) => {
+          const el = document.getElementById(`bubble-${idx}`);
+          if (el) {
+            el.classList.remove('bg-indigo-500/10', 'border-indigo-500/40', 'scale-[1.01]', 'shadow-[0_0_12px_rgba(99,102,241,0.15)]');
+          }
+        });
+
+        const activeBubble = document.getElementById(`bubble-${activeIndex}`);
+        if (activeBubble) {
+          activeBubble.classList.add('bg-indigo-500/10', 'border-indigo-500/40', 'scale-[1.01]', 'shadow-[0_0_12px_rgba(99,102,241,0.15)]');
+          activeBubble.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+          });
+        }
+      }
+    }
+
+    // 게이지 트랙 터치/클릭식 직접 점프
+    function seekAudio(event) {
+      const ep = podcastEpisodes[currentEpisodeId];
+      const container = event.currentTarget;
+      const rect = container.getBoundingClientRect();
+      const clickX = event.clientX - rect.left;
+      const percent = clickX / rect.width;
+      
+      currentSeconds = Math.floor(percent * ep.durationSec);
+      updateProgressBar();
+      syncTranscriptScroll();
+      
+      if (!isPlaying) {
+        startAudio();
+      }
+    }
+
+    function formatTimeStr(secCount) {
+      const m = Math.floor(secCount / 60);
+      const s = secCount % 60;
+      return `${m}:${s < 10 ? '0' + s : s}`;
+    }
+
+    // -------------------------------------------------------------
+    // 수학적 XOR 선형 분할 연산 시뮬레이터 (실시간 물리 판정기)
+    // -------------------------------------------------------------
+    function adjustXorLine(deg) {
+      document.getElementById('xor-angle-text').innerText = `${deg}°`;
+      document.getElementById('xor-line').style.transform = `rotate(${deg}deg)`;
+
+      // 좌표 평면 상의 4대 노드 노출색 갱신 및 정확도 판정
+      const angleRad = (deg * Math.PI) / 180;
+      
+      // 결정 평면 방정식 계산의 모사: 
+      // y = mx + c 꼴의 초평면에서 분류 정밀도를 유도합니다.
+      // 슬라이더 각도에 의해 노드들의 가중치가 변화한다고 가정합니다.
+      let accuracy = 50; 
+      let verdict = "";
+
+      // 특정 각도 대역에 따른 XOR 정확도 연산 (XOR은 선형 기하학적 한계로 100% 분리가 절대 불가함)
+      if ((deg >= 40 && deg <= 50) || (deg >= 130 && deg <= 140)) {
+        accuracy = 50; // 양쪽이 섞임
+        verdict = "정확도 50%. 보라색 그룹과 분홍색 그룹이 일직선 주위에 뒤섞여 분리가 전혀 이루어지지 못합니다.";
+        toggleXorNodeHighlight(true, true, true, true);
+      } else if ((deg >= 0 && deg < 40) || (deg > 140 && deg <= 180)) {
+        accuracy = 75; // 3개 분류 성공, 1개 오분류
+        verdict = "정확도 75% (최대 한계). 4개 중 3개는 영역 분리에 성공했으나, 나머지 1개 노드가 경계를 넘어 오분류됩니다.";
+        toggleXorNodeHighlight(true, false, true, true);
+      } else {
+        accuracy = 75;
+        verdict = "정확도 75% (최대 한계). 어떤 일차직선을 도입하더라도 공간 선형 구획으로는 절대 100% 정답을 도출할 수 없습니다.";
+        toggleXorNodeHighlight(true, true, false, true);
+      }
+
+      document.getElementById('xor-accuracy').innerText = `분류 정확도: ${accuracy}%`;
+      document.getElementById('xor-verdict').innerText = verdict;
+    }
+
+    function toggleXorNodeHighlight(n00, n11, n01, n10) {
+      const nodes = {
+        'node-00': n00,
+        'node-11': n11,
+        'node-01': n01,
+        'node-10': n10
+      };
+      
+      for (let key in nodes) {
+        const el = document.getElementById(key);
+        if (nodes[key]) {
+          el.style.transform = "scale(1)";
+          el.style.opacity = "1";
+        } else {
+          el.style.transform = "scale(0.85)";
+          el.style.opacity = "0.45"; // 오분류 상태 노드를 흐리게 표시
+        }
+      }
+    }
+
+    // 대한민국 공공 정책 아코디언 토글러
+    function toggleSolutionBox() {
+      const content = document.getElementById('sol-content');
+      const chevron = document.getElementById('sol-chevron');
+      if (content.style.maxHeight === '0px' || !content.style.maxHeight) {
+        content.style.maxHeight = '200px';
+        chevron.style.transform = 'rotate(180deg)';
+      } else {
+        content.style.maxHeight = '0px';
+        chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // 유네스코 가이드 아코디언 토글러
+    function toggleEthics(id) {
+      for (let i = 1; i <= 3; i++) {
+        const content = document.getElementById(`eth-content-${i}`);
+        const plusIcon = document.getElementById(`eth-plus-${i}`);
+        if (i === id) {
+          if (content.style.maxHeight === '0px' || !content.style.maxHeight) {
+            content.style.maxHeight = '200px';
+            plusIcon.className = "fa-solid fa-minus text-xs text-purple-400";
+          } else {
+            content.style.maxHeight = '0px';
+            plusIcon.className = "fa-solid fa-plus text-xs text-purple-400";
+          }
+        } else {
+          content.style.maxHeight = '0px';
+          plusIcon.className = "fa-solid fa-plus text-xs text-purple-400";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
